@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # --- TIER 3: DATABASE ---
+  db:
+    image: postgres:15-alpine           # Bani-banayi database image
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/ # Taake data delete na ho
+    environment:
+      - POSTGRES_DB=food_db             # Database ka naam
+      - POSTGRES_USER=food_user         # Admin user
+      - POSTGRES_PASSWORD=food_pass     # Password
+    networks:
+      - food_network
+
+  # --- TIER 1 & 2: FRONTEND + BACKEND (Django) ---
+  web:
+    build: .                            # Aapki Dockerfile se Backend banega
+    volumes:
+      - .:/app                          # Code mein change karein to container mein update ho jaye
+    ports:
+      - "8000:8000"                     # Bahar ki duniya se connect karne ke liye
+    environment:
+      - DB_NAME=food_db                 # Backend ko batana ke DB ka naam kya hai
+      - DB_USER=food_user
+      - DB_PASS=food_pass
+      - DB_HOST=db                      # Yeh 'db' upar wali service ka naam hai
+      - DB_PORT=5432
+    depends_on:
+      - db                              # Pehle DB chalega, phir Django
+    networks:
+      - food_network
+
+networks:
+  food_network:                         # In dono containers ko aapas mein jodne wala pull (Bridge)
+    driver: bridge
+
+volumes:
+  postgres_data:                        # Permanent storage space
